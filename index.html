@@ -140,7 +140,7 @@ details.paper>summary::after{content:'+';font-size:22px;color:#0f5a3c}details.pa
 .row2{display:flex;gap:8px;margin:8px 0;flex-wrap:wrap}.row2 button{font:inherit;font-weight:700;border:0;border-radius:10px;min-height:44px;padding:0 14px;background:#0f5a3c;color:#fff}
 .rgrid{display:grid;grid-template-columns:repeat(13,minmax(0,1fr));gap:2px;margin-top:8px;max-width:560px}
 .rgrid span{aspect-ratio:1;display:flex;align-items:center;justify-content:center;font-size:clamp(7px,2.1vw,12px);font-weight:700;border-radius:3px;background:#e3e8e4;color:#6b7a70}
-.rgrid span.in{background:#0f5a3c;color:#fff}
+.rgrid span.in{background:#0f5a3c;color:#fff}.rgrid span.r3{background:#b3372f;color:#fff}
 /* 카드 크기는 화면 폭에 비례 (--cw = 카드 너비) */
 :root{--cw:46px}
 @media (max-width:380px){:root{--cw:40px}.groups{gap:8px 12px}}
@@ -235,7 +235,7 @@ details.paper>summary::after{content:'+';font-size:22px;color:#0f5a3c}details.pa
   <button class="next" id="next">다음 문제</button>
   </div>
   </div>
-  <div class="foot"><span id="kindStat"></span><span class="ver">v1.6.0</span><button id="reset">점수 초기화</button></div>
+  <div class="foot"><span id="kindStat"></span><span class="ver">v1.7.0</span><button id="reset">점수 초기화</button></div>
   </div>
   <div id="vNotes" class="view" hidden></div>
   <div id="vWrong" class="view" hidden></div>
@@ -953,10 +953,16 @@ function loadNotes(){
   x.onload=()=>{try{notes=JSON.parse(x.responseText);renderNotes()}catch(e){v.innerHTML='<div class="empty">노트 파일(notes.json)을 읽지 못했어요.</div>'}};
   x.onerror=()=>{v.innerHTML='<div class="empty">노트 파일(notes.json)을 찾지 못했어요.</div>'};x.send();
 }
-function rangeGrid(set){
+function rangeGrid(set,set3,legend){
   let h='<div class="rgrid">';
-  for(let i=12;i>=0;i--)for(let j=12;j>=0;j--){const code=i===j?RK[i]+RK[i]:i>j?RK[i]+RK[j]+'s':RK[j]+RK[i]+'o';h+='<span class="'+(set.has(code)?'in':'')+'">'+code+'</span>'}
-  return h+'</div><p style="font-size:13px;color:#5b6d62">위 오른쪽 삼각형은 수딧(s), 왼쪽 아래는 오프수트(o), 대각선은 포켓 페어. 진한 칸이 오픈. T는 10입니다.</p>';
+  for(let i=12;i>=0;i--)for(let j=12;j>=0;j--){const code=i===j?RK[i]+RK[i]:i>j?RK[i]+RK[j]+'s':RK[j]+RK[i]+'o';h+='<span class="'+(set3&&set3.has(code)?'r3':set.has(code)?'in':'')+'">'+code+'</span>'}
+  return h+'</div><p style="font-size:13px;color:#5b6d62">위 오른쪽 삼각형은 수딧(s), 왼쪽 아래는 오프수트(o), 대각선은 포켓 페어. '+(legend||'진한 칸이 오픈.')+' T는 10입니다.</p>';
+}
+function noteGrid(it){
+  if(it.grid&&RSET[it.grid])return rangeGrid(RSET[it.grid]);
+  if(it.codes)return rangeGrid(new Set(it.codes),null,it.legend);
+  if(it.chart){const a=parseRange(it.chart.r3||''),c=new Set([...parseRange(it.chart.call||'')].filter(x=>!a.has(x)));return rangeGrid(c,a,it.chart.call?'빨간 칸은 3벳, 초록 칸은 콜, 회색은 폴드.':'빨간 칸은 3벳, 회색은 폴드.')}
+  return '';
 }
 function renderNotes(){
   const S=notes.sections||[];
@@ -964,7 +970,7 @@ function renderNotes(){
   const KN=['개념','공식','예제','요점'];
   $('vNotes').innerHTML='<div class="secnav">'+rows.map(r=>'<div class="srow">'+(r.p?'<span class="spart">'+esc(r.p)+'</span>':'')+r.l.join('')+'</div>').join('')+'</div>'+
    S.map((s,i)=>'<details class="paper" id="ns'+i+'"'+(i===0?' open':'')+'><summary>'+esc(s.title)+'</summary>'+(s.items||[]).map(it=>
-     '<h3>'+(it.k?'<span class="nk k'+Math.max(0,KN.indexOf(it.k))+'">'+esc(it.k)+'</span>':'')+esc(it.h||'')+'</h3>'+(it.body?'<p'+(it.k==='요점'?' class="sum"':'')+'>'+fmtExplain(it.body)+'</p>':'')+(it.grid&&RSET[it.grid]?rangeGrid(RSET[it.grid]):'')+
+     '<h3>'+(it.k?'<span class="nk k'+Math.max(0,KN.indexOf(it.k))+'">'+esc(it.k)+'</span>':'')+esc(it.h||'')+'</h3>'+(it.body?'<p'+(it.k==='요점'?' class="sum"':'')+'>'+fmtExplain(it.body)+'</p>':'')+noteGrid(it)+
      (it.table?'<div class="tscroll"><table><thead><tr>'+it.table[0].map(c=>'<th>'+esc(c)+'</th>').join('')+'</tr></thead><tbody>'+
        it.table.slice(1).map(r=>'<tr>'+r.map(c=>'<td'+(String(c).length<=12?' class="nw"':'')+'>'+fmtExplain(String(c))+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>':'')).join('')+'</details>').join('');
 }
